@@ -1,0 +1,30 @@
+# TEMPORARY fork-only verification workflow.
+# The provider's normal CI jobs need HashiCorp's self-hosted runners
+# (custom-ubuntu-22.04-* labels), which do not exist on a fork, so they queue
+# forever there. This runs the equivalent targeted checks on ubuntu-latest.
+# NOT part of the upstream PR: removed before the upstream PR is opened.
+
+name: Fork Verify (temporary)
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt check
+        run: |
+          test -z "$(gofmt -l internal/service/iam/policy_data_source.go internal/service/iam/policy_data_source_flatten_test.go internal/service/iam/policy_data_source_test.go)"
+      - name: go build iam package
+        run: go build ./internal/service/iam/
+      - name: unit tests for aws_iam_policy data source
+        run: go test -vet=off -run 'TestDataSourcePolicy' -count=1 -v ./internal/service/iam/
